@@ -47,6 +47,7 @@ class CollectionCaseController extends Controller
         abort_unless($access->allows(request()->user(), $case), 403);
         return Inertia::render('Cases/Show', [
             'case' => $case->load(['customer', 'assignee', 'followups.creator', 'promises.creator', 'receiptAllocations.receipt']),
+            'can_review_receipts' => in_array(request()->user()->role, ['manager', 'supervisor'], true),
         ]);
     }
 

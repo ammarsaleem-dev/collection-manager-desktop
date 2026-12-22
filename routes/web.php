@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowupController;
 use App\Http\Controllers\PromiseController;
+use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -27,6 +28,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/cases/{case}/close', [CollectionCaseController::class, 'close'])->name('cases.close');
     Route::post('/cases/{case}/followups', [FollowupController::class, 'store'])->name('followups.store');
     Route::post('/cases/{case}/promises', [PromiseController::class, 'store'])->name('promises.store');
+    Route::post('/cases/{case}/receipts', [ReceiptController::class, 'store'])->name('receipts.store');
+    Route::post('/receipts/{receipt}/approve', [ReceiptController::class, 'approve'])->name('receipts.approve');
+    Route::post('/receipts/{receipt}/reject', [ReceiptController::class, 'reject'])->name('receipts.reject');
     Route::post('/cases/{case}/receipts', [ReceiptController::class, 'store'])->name('receipts.store');
     Route::post('/receipts/{receipt}/approve', [ReceiptController::class, 'approve'])->name('receipts.approve');
     Route::post('/receipts/{receipt}/reject', [ReceiptController::class, 'reject'])->name('receipts.reject');

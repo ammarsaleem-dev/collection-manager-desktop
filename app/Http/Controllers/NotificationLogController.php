@@ -11,9 +11,18 @@ class NotificationLogController extends Controller
 {
     public function index(Request $request): Response
     {
-        abort_unless(in_array($request->user()->role, ['manager','supervisor'], true), 403);
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['manager', 'supervisor'], true), 403);
+
         $logs = WhatsAppNotificationLog::with('user:id,name')
-            ->latest()->paginate(30)->withQueryString();
+            ->when($user->role === 'supervisor', function ($query) use ($user): void {
+                $teamIds = $user->teamMembers()->pluck('id')->push($user->id);
+                $query->whereIn('user_id', $teamIds);
+            })
+            ->latest()
+            ->paginate(30)
+            ->withQueryString();
+
         return Inertia::render('Notifications/Index', ['logs' => $logs]);
     }
 }

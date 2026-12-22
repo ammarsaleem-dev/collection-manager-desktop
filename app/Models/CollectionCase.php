@@ -22,6 +22,7 @@ class CollectionCase extends Model
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
     public function followups(): HasMany { return $this->hasMany(CollectionFollowup::class)->latest('followed_up_at'); }
     public function promises(): HasMany { return $this->hasMany(CollectionPromise::class)->latest('promised_at'); }
+    public function receiptAllocations(): HasMany { return $this->hasMany(ReceiptAllocation::class); }
 
     public function getRemainingAmountAttribute(): int
     {

@@ -1,58 +1,74 @@
 # Collection Manager Desktop
 
-Independent local-first Windows desktop application for customer debt follow-up and collections.
+برنامج سطح مكتب محلي لإدارة ديون الزبائن ومتابعات التحصيل والوعود وسندات القبض والتصعيد.
 
-## Technology
-
-- Laravel 13
+## التقنية
+- Laravel 13 + PHP 8.3+
 - React 19 + Inertia.js 3 + Tailwind CSS 4
-- NativePHP Desktop v2 (runtime compatibility validation required)
-- SQLite local-first database
-- Windows 11 development target; Windows x64 packaging workflow
+- NativePHP Desktop v2 لتشغيل التطبيق داخل نافذة Windows
+- SQLite محلية مع حفظ قاعدة البيانات خارج مجلد المشروع
+- Windows 11 x64
 
-## Implemented modules
+## الوحدات الحالية
+- تسجيل الدخول وإدارة حسابات الموظفين.
+- الأدوار: مدير، مشرف، مندوب، مع ربط المندوب بالمشرف والقسم.
+- إدارة الزبائن وبيانات الاتصال.
+- ملفات التحصيل والمبالغ الأصلية والمقبوض والمتبقي.
+- سجل المتابعات ونتائج الاتصال ومواعيد المتابعة القادمة.
+- وعود التسديد وسجلها التاريخي.
+- سندات القبض مع اعتماد/رفض من المدير أو المشرف.
+- تحديث الدين والوعود فقط بعد اعتماد سند القبض.
+- تقارير التحصيل حسب المندوب والفترة.
+- سجل تدقيق للعمليات الأساسية.
+- تنبيهات WhatsApp للموظفين وسجل الإرسال ومنع التكرار.
+- تصعيد آلي للمشرف والمدير حسب عمر الدين والوعود المتأخرة.
 
-- Login and manager-created employee accounts.
-- Manager, supervisor, and representative roles.
-- Departments and supervisor assignment.
-- Customer creation, search, edit, and delete (deletion is blocked when collection cases exist).
-- Collection cases, assigned representatives, debt balances, and case history.
-- Follow-up records and next appointment dates.
-- Payment promises and partial/fulfilled status tracking.
-- Receipt entry, approval/rejection by manager or supervisor, and balance updates only after approval.
-- Audit logs for core business record changes.
-- Collection dashboard and reports by representative.
-- Employee WhatsApp Cloud API reminders, escalation notifications, and delivery logs.
-- Daily scheduler configured for Asia/Baghdad.
+## التنصيب على Windows 11 دون ملف EXE
+يمكن تشغيل التطبيق من المصدر داخل نافذة Desktop دون ملف EXE، لكن يلزم تثبيت PHP 8.3 أو أحدث، Composer 2، Node.js 22 أو أحدث، npm وGit.
 
-## Important business rules
+افتح PowerShell ونفّذ:
 
-- A contact outcome and a payment-promise status are separate.
-- "No answer" is not a failed promise.
-- A payment is not reflected in the debt balance until its receipt is approved.
-- Partial payments preserve the outstanding balance.
-- Historical follow-ups and promises are retained.
-- Customer WhatsApp messaging is not included in phase one.
-- SQLite data is stored outside the Windows application installation directory.
+    git clone https://github.com/ammarsaleem-dev/collection-manager-desktop.git
+    cd collection-manager-desktop
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\scripts\setup-windows.ps1
 
-## NativePHP compatibility
+سيثبت السكربت الاعتماديات، ويعد ملف البيئة، ويثبت NativePHP، وينفذ migrations، ثم يطلب إنشاء حساب المدير الأول.
 
-NativePHP Desktop v2 documentation describes PHP 8.3+ and Laravel 11+, while its support policy lists Laravel 11 and 12. NativePHP 2.6.0 package metadata resolves with Illuminate 13 dependencies, but dependency resolution alone does not prove runtime compatibility. The Windows packaging workflow is provided for an actual build test. Do not consider the app production-ready until NativePHP startup, Windows packaging, and upgrade/data-persistence tests pass on Windows 11.
+لتشغيل التطبيق داخل نافذة Desktop:
 
-## CI and build workflows
+    .\scripts\run-windows.ps1
 
-- Project checks: Composer dependency installation, frontend build, PHPUnit, and whitespace checks.
-- Windows desktop package: manually triggered workflow in GitHub Actions; attempts to create a Windows x64 NativePHP package and upload its build output.
+لتشغيل التنبيهات المجدولة في نافذة PowerShell ثانية:
 
-## Setup and operations
+    .\scripts\run-scheduler-windows.ps1
 
-See [docs/OPERATIONS.md](docs/OPERATIONS.md) for initial administrator creation, WhatsApp Cloud API configuration, scheduled jobs, and SQLite backup guidance.
+## قواعد العمل
+- نتيجة المتابعة منفصلة عن حالة وعد التسديد.
+- «لم يرد» و«طلب تأجيل» لا يعتبران وعداً فاشلاً؛ تتوقف تذكيرات الوعود النشطة إلى أن تتم متابعة لاحقة.
+- لا يُعتمد أي دفع بمجرد اختيار نتيجة المتابعة.
+- سند القبض يبقى معلقاً إلى أن يعتمده مدير أو مشرف مخوّل.
+- لا يتغير رصيد الدين إلا بعد اعتماد السند.
+- الدفعة الجزئية تحدّث المقبوض وتُبقي المتبقي.
+- لا تحذف المتابعات والوعود التاريخية.
+- الإصدار الحالي يرسل التنبيهات للموظفين فقط، ولا يرسل رسائل WhatsApp للزبائن.
+- قاعدة البيانات خارج مجلد المشروع لتبقى بعد تحديث ملفات المصدر.
 
-## Not yet finalized
+## قاعدة البيانات والنسخ الاحتياطي
+المسار الافتراضي على Windows هو:
+    %APPDATA%\CollectionManager\database.sqlite
 
-- Live NativePHP runtime validation and an actual Windows installer artifact.
-- Excel debt/customer import and export.
-- Organization-specific WhatsApp Cloud API credentials and delivery validation.
-- Production acceptance testing for permissions, workflows, and backup/restore on a clean Windows 11 device.
+لأخذ نسخة احتياطية: أوقف التطبيق والمجدول، ثم انسخ ملف database.sqlite إلى مكان آمن بتاريخ واضح. لا تضع بيانات زبائن حقيقية داخل GitHub.
 
-Never commit real customer data, WhatsApp tokens, or passwords.
+## الفحوصات والقيود المعروفة
+- GitHub Actions يفحص Composer وبناء الواجهة واختبارات PHPUnit.
+- توجد أوامر NativePHP لتشغيل نافذة Desktop محلياً.
+- لا يُشترط بناء EXE لهذا المشروع حسب قرار الاستخدام الحالي.
+- يلزم اختبار أول تشغيل فعلي على جهاز Windows 11 قبل إدخال بيانات مالية حقيقية.
+- التوافق التشغيلي الكامل بين Laravel 13 وNativePHP يحتاج اختباراً على الجهاز المستهدف؛ نجاح تثبيت الحزم وحده لا يكفي.
+
+## إعدادات مؤجلة
+- WhatsApp Cloud API يحتاج بيانات حساب Meta الفعلية، ورقم الهاتف المعتمد، وقالب رسائل معتمد.
+- استيراد الديون من Excel لم يُفعّل بعد؛ يجب تحديد نموذج الملف وأسماء الأعمدة قبل تنفيذ الاستيراد حتى لا تُقرأ المبالغ أو أرقام الزبائن بصورة خاطئة.
+
+لا تحفظ كلمات المرور أو رموز WhatsApp أو بيانات الزبائن الحقيقية داخل المستودع.

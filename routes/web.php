@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/cases', [CollectionCaseController::class, 'index'])->name('cases.index');
     Route::post('/cases', [CollectionCaseController::class, 'store'])->name('cases.store');
+    Route::patch('/cases/{case}/assignment', [CollectionCaseController::class, 'reassign'])->name('cases.reassign');
     Route::get('/cases/{case}', [CollectionCaseController::class, 'show'])->name('cases.show');
     Route::post('/cases/{case}/close', [CollectionCaseController::class, 'close'])->name('cases.close');
     Route::post('/cases/{case}/followups', [FollowupController::class, 'store'])->name('followups.store');

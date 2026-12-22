@@ -15,6 +15,7 @@ class ReceiptController extends Controller
     public function store(Request $request, CollectionCase $case, CollectionAccess $access): RedirectResponse
     {
         abort_unless($access->allows($request->user(), $case), 403);
+        abort_unless($case->status === 'open', 422, 'ملف التحصيل مغلق.');
         $data = $request->validate([
             'receipt_number' => ['required', 'string', 'max:60', 'unique:receipts,receipt_number'],
             'amount' => ['required', 'integer', 'min:1'],

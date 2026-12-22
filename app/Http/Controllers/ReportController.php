@@ -13,13 +13,16 @@ class ReportController extends Controller
 {
     public function index(Request $request): Response
     {
+        abort_unless(in_array($request->user()->role, ['manager', 'supervisor'], true), 403);
+        $user = $request->user();
+        $scope = fn ($q) => $q->when($user->role === 'supervisor', fn ($query) => $query->where(fn ($s) => $s->where('assigned_to', $user->id)->orWhere('supervisor_id', $user->id)->orWhereHas('assignee', fn ($a) => $a->where('supervisor_id', $user->id))));
         $from = $request->date('from')?->startOfDay();
         $to = $request->date('to')?->endOfDay();
-        $cases = CollectionCase::query()
+        $cases = $scope(CollectionCase::query())
             ->when($from, fn ($q) => $q->where('opened_at', '>=', $from))
             ->when($to, fn ($q) => $q->where('opened_at', '<=', $to));
 
-        $promises = CollectionPromise::query()
+        $promises = CollectionPromise::whereHas('collectionCase', $scope)
             ->when($from, fn ($q) => $q->where('promised_at', '>=', $from->toDateString()))
             ->when($to, fn ($q) => $q->where('promised_at', '<=', $to->toDateString()));
 

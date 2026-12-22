@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowupController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\PromiseController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
@@ -20,6 +21,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
     Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
     Route::put('/employees/{user}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::get('/', fn () => redirect('/dashboard'));
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

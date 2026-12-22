@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,7 +37,7 @@ class EmployeeController extends Controller
             'role' => ['required','in:manager,supervisor,representative'],
             'phone' => ['nullable','string','max:30'],
             'department_id' => ['nullable','exists:departments,id'],
-            'supervisor_id' => ['nullable','exists:users,id'],
+            'supervisor_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'supervisor')],
         ]);
         $data['password'] = Hash::make($data['password']);
         User::create($data);
@@ -51,7 +52,7 @@ class EmployeeController extends Controller
             'role' => ['required','in:manager,supervisor,representative'],
             'phone' => ['nullable','string','max:30'],
             'department_id' => ['nullable','exists:departments,id'],
-            'supervisor_id' => ['nullable','exists:users,id','not_in:'.$user->id],
+            'supervisor_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'supervisor'), 'not_in:'.$user->id],
             'is_active' => ['required','boolean'],
             'password' => ['nullable','string','min:8'],
         ]);

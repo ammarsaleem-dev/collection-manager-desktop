@@ -8,6 +8,7 @@ use App\Http\Controllers\FollowupController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PromiseController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -22,6 +23,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/employees/{user}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::get('/', fn () => redirect('/dashboard'));
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
     Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');

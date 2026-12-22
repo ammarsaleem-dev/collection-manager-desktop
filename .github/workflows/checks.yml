@@ -47,6 +47,9 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      - name: Validate registered routes
+        run: php artisan route:list --except-vendor
+
       - name: Run Laravel tests
         run: vendor/bin/phpunit
 

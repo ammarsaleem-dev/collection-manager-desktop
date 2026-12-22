@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+    font-family: Tahoma, Arial, sans-serif;
+    color-scheme: dark;
+}
+
+html {
+    direction: rtl;
+}
+
+body {
+    margin: 0;
+    min-width: 320px;
+    background: #020617;
+}

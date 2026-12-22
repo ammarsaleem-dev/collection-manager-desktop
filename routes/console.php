@@ -46,6 +46,7 @@ Artisan::command('collection:send-reminders', function (WhatsAppCloudService $wh
         ->whereIn('status', ['pending', 'partial'])
         ->where('reminders_paused', false)
         ->whereDate('promised_at', '<=', today())
+        ->whereHas('collectionCase', fn ($q) => $q->where('status', 'open'))
         ->get();
 
     foreach ($promises as $promise) {

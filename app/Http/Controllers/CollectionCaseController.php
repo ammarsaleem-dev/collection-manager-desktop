@@ -36,6 +36,7 @@ class CollectionCaseController extends Controller
             'filters' => $request->only('q', 'status'),
             'customers' => Customer::orderBy('name')->get(['id', 'code', 'name']),
             'employees' => $employees,
+            'can_assign_cases' => in_array($user->role, ['manager', 'supervisor'], true),
         ]);
     }
 
@@ -69,6 +70,34 @@ class CollectionCaseController extends Controller
 
         CollectionCase::create($data);
         return back()->with('success', 'تم فتح ملف التحصيل وإسناده للموظف المحدد.');
+    }
+
+    public function reassign(Request $request, CollectionCase $case, CollectionAccess $access): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['manager', 'supervisor'], true), 403);
+        abort_unless($case->status === 'open', 422, 'لا يمكن إعادة إسناد ملف مغلق.');
+        abort_unless($access->allows($user, $case), 403);
+
+        $data = $request->validate([
+            'assigned_to' => ['required', 'integer', 'exists:users,id'],
+        ]);
+        $assignee = User::where('is_active', true)->findOrFail($data['assigned_to']);
+
+        if ($user->role === 'supervisor') {
+            abort_unless($assignee->id === $user->id || $assignee->supervisor_id === $user->id, 403);
+        } else {
+            abort_unless(in_array($assignee->role, ['manager', 'supervisor', 'representative'], true), 422);
+        }
+
+        $case->update([
+            'assigned_to' => $assignee->id,
+            'supervisor_id' => $assignee->role === 'representative'
+                ? $assignee->supervisor_id
+                : ($assignee->role === 'supervisor' ? $assignee->id : null),
+        ]);
+
+        return back()->with('success', 'تم تغيير الموظف المسؤول عن ملف التحصيل.');
     }
 
     public function show(CollectionCase $case, \App\Services\CollectionAccess $access): Response

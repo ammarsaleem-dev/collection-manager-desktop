@@ -26,7 +26,7 @@ class DashboardController extends Controller
                 'customers' => $user->role === 'manager' ? Customer::count() : (clone $caseQuery)->distinct('customer_id')->count('customer_id'),
                 'open_cases' => (clone $caseQuery)->where('status', 'open')->count(),
                 'total_debt' => (int) (clone $caseQuery)->sum('original_amount') - (int) (clone $caseQuery)->sum('paid_amount'),
-                'due_promises' => (clone $promiseQuery)->where('status', 'pending')->whereDate('promised_at', '<=', today())->count(),
+                'due_promises' => (clone $promiseQuery)->whereIn('status', ['pending', 'partial'])->where('reminders_paused', false)->whereDate('promised_at', '<=', today())->count(),
             ],
             'recentCases' => (clone $caseQuery)->with('customer')->latest()->limit(8)->get(),
         ]);

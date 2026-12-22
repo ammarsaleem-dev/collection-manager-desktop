@@ -162,4 +162,14 @@ class CollectionWorkflowTest extends TestCase
 
         $this->assertDatabaseMissing('collection_cases', ['customer_id' => $customer->id]);
     }
+
+
+    public function test_audit_log_is_restricted_to_managers(): void
+    {
+        $representative = $this->user('audit-rep');
+        $this->actingAs($representative)->get('/audit-logs')->assertForbidden();
+
+        $manager = $this->user('audit-manager', 'manager');
+        $this->actingAs($manager)->get('/audit-logs')->assertOk();
+    }
 }

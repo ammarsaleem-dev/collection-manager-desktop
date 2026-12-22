@@ -28,7 +28,11 @@ class FollowupController extends Controller
         if (in_array($data['outcome'], ['no_answer', 'postponed'], true)) {
             $case->promises()->whereIn('status', ['pending', 'partial'])->update(['reminders_paused' => true]);
         } elseif ($data['outcome'] === 'contacted') {
-            $case->promises()->whereIn('status', ['pending', 'partial'])->latest('id')->limit(1)->update(['reminders_paused' => false]);
+            $latestPromise = $case->promises()
+                ->whereIn('status', ['pending', 'partial'])
+                ->latest('id')
+                ->first();
+            $latestPromise?->update(['reminders_paused' => false]);
         }
 
         return back()->with('success', 'تم تسجيل نتيجة المتابعة.');

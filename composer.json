@@ -3,7 +3,11 @@
   "name": "ammarsaleem/collection-manager-desktop",
   "type": "project",
   "description": "Windows desktop application for customer debt follow-up and collections.",
-  "keywords": ["laravel", "desktop", "collections"],
+  "keywords": [
+    "laravel",
+    "desktop",
+    "collections"
+  ],
   "license": "proprietary",
   "require": {
     "php": "^8.3",
@@ -33,7 +37,7 @@
       "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
       "@php artisan package:discover --ansi"
     ],
-    "test": "@php artisan test"
+    "test": "phpunit"
   },
   "extra": {
     "laravel": {

@@ -58,7 +58,7 @@
 المسار الافتراضي على Windows هو:
     %APPDATA%\CollectionManager\database.sqlite
 
-لأخذ نسخة احتياطية: أوقف التطبيق والمجدول، ثم انسخ ملف database.sqlite إلى مكان آمن بتاريخ واضح. لا تضع بيانات زبائن حقيقية داخل GitHub.
+لأخذ نسخة احتياطية: أوقف التطبيق والمجدول ثم شغّل .\\scripts\\backup-database-windows.ps1. يحفظ السكربت نسخة مؤرخة داخل Documents\\CollectionManagerBackups. لا تضع بيانات زبائن حقيقية داخل GitHub.
 
 ## الفحوصات والقيود المعروفة
 - GitHub Actions يفحص Composer وبناء الواجهة واختبارات PHPUnit.

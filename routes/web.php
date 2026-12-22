@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CollectionCaseController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
@@ -24,6 +25,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/notifications', [NotificationLogController::class, 'index'])->name('notifications.index');
 
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');

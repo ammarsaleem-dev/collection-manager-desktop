@@ -1,0 +1,24 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+
+type Employee={id:number;name:string;username:string;role:string;phone:string|null;is_active:boolean;department?:{name:string}|null};
+type Props={employees:Employee[];departments:{id:number;name:string}[]};
+
+export default function EmployeesIndex({employees,departments}:Props){
+ const form=useForm({name:'',username:'',password:'',role:'representative',phone:'',department_id:'',supervisor_id:''});
+ return <>
+ <Head title="الموظفون"/>
+ <main dir="rtl" className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
+ <Link href="/dashboard" className="text-sm text-blue-700">لوحة التحكم</Link><h1 className="my-5 text-3xl font-bold">إدارة الموظفين والصلاحيات</h1>
+ <form onSubmit={e=>{e.preventDefault();form.post('/employees',{onSuccess:()=>form.reset()});}} className="mb-6 grid gap-3 rounded-xl bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
+ <label className="text-sm">الاسم<input value={form.data.name} onChange={e=>form.setData('name',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">اسم المستخدم<input value={form.data.username} onChange={e=>form.setData('username',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">كلمة المرور<input type="password" value={form.data.password} onChange={e=>form.setData('password',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">الدور<select value={form.data.role} onChange={e=>form.setData('role',e.target.value)} className="mt-1 w-full rounded border p-2"><option value="representative">مندوب</option><option value="supervisor">مشرف</option><option value="manager">مدير</option></select></label>
+ <label className="text-sm">الهاتف<input value={form.data.phone} onChange={e=>form.setData('phone',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">القسم<select value={form.data.department_id} onChange={e=>form.setData('department_id',e.target.value)} className="mt-1 w-full rounded border p-2"><option value="">بدون قسم</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+ <button disabled={form.processing} className="rounded-lg bg-slate-900 px-5 py-2 text-white">إنشاء حساب الموظف</button>
+ {Object.values(form.errors).map((e,i)=><p key={i} className="text-sm text-red-600">{e}</p>)}
+ </form>
+ <section className="overflow-x-auto rounded-xl bg-white shadow-sm"><table className="w-full text-right text-sm"><thead className="bg-slate-50"><tr>{['الموظف','اسم المستخدم','الدور','القسم','الهاتف','الحالة'].map(x=><th key={x} className="p-4">{x}</th>)}</tr></thead><tbody>{employees.map(e=><tr key={e.id} className="border-t"><td className="p-4 font-semibold">{e.name}</td><td className="p-4">{e.username}</td><td className="p-4">{e.role==='manager'?'مدير':e.role==='supervisor'?'مشرف':'مندوب'}</td><td className="p-4">{e.department?.name||'—'}</td><td className="p-4">{e.phone||'—'}</td><td className="p-4">{e.is_active?'فعال':'موقوف'}</td></tr>)}</tbody></table></section>
+ </main></>;
+}

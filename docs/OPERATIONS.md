@@ -52,7 +52,7 @@ The first phase sends messages to employees only. It does not send WhatsApp mess
 ## Collection and receipt rules
 
 - A follow-up outcome is separate from a promise status.
-- "No answer" does not count as a failed promise.
+- "No answer" does not count as a failed promise; it pauses the old promise reminder until a later contact resumes it or a new promise is entered.
 - A receipt remains pending until a supervisor or manager approves it.
 - Only an approved receipt changes the collection case paid balance.
 - Approved receipt amounts are applied to pending/partial promises in date order.

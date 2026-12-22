@@ -15,14 +15,27 @@ class CollectionCaseController extends Controller
 {
     public function index(Request $request): Response
     {
+        $user = $request->user();
         $cases = CollectionCase::with(['customer', 'assignee'])
-            ->when($request->user()->role === 'representative', fn ($q) => $q->where('assigned_to', $request->user()->id))
-            ->when($request->user()->role === 'supervisor', fn ($q) => $q->where(fn ($scope) => $scope->where('assigned_to', $request->user()->id)->orWhere('supervisor_id', $request->user()->id)->orWhereHas('assignee', fn ($a) => $a->where('supervisor_id', $request->user()->id))))
+            ->when($user->role === 'representative', fn ($q) => $q->where('assigned_to', $user->id))
+            ->when($user->role === 'supervisor', fn ($q) => $q->where(fn ($scope) => $scope->where('assigned_to', $user->id)->orWhere('supervisor_id', $user->id)->orWhereHas('assignee', fn ($a) => $a->where('supervisor_id', $user->id))))
             ->when($request->string('q')->toString(), fn ($q, $term) => $q->where(fn ($search) => $search->where('reference', 'like', "%{$term}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%"))))
             ->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status))
             ->latest()->paginate(15)->withQueryString();
 
-        return Inertia::render('Cases/Index', ['cases' => $cases, 'filters' => $request->only('q', 'status'), 'customers' => Customer::orderBy('name')->get(['id', 'code', 'name'])]);
+        $employees = User::query()
+            ->where('is_active', true)
+            ->when($user->role === 'manager', fn ($q) => $q->whereIn('role', ['manager', 'supervisor', 'representative']))
+            ->when($user->role === 'supervisor', fn ($q) => $q->where(fn ($scope) => $scope->whereKey($user->id)->orWhere('supervisor_id', $user->id)))
+            ->when($user->role === 'representative', fn ($q) => $q->whereKey($user->id))
+            ->orderBy('name')->get(['id', 'name', 'role']);
+
+        return Inertia::render('Cases/Index', [
+            'cases' => $cases,
+            'filters' => $request->only('q', 'status'),
+            'customers' => Customer::orderBy('name')->get(['id', 'code', 'name']),
+            'employees' => $employees,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,14 +45,29 @@ class CollectionCaseController extends Controller
             'original_amount' => ['required', 'integer', 'min:1'],
             'opened_at' => ['required', 'date'],
             'due_at' => ['nullable', 'date', 'after_or_equal:opened_at'],
+            'assigned_to' => ['required', 'integer', 'exists:users,id'],
             'description' => ['nullable', 'string'],
         ]);
+
+        $user = $request->user();
+        $assignee = User::where('is_active', true)->findOrFail($data['assigned_to']);
+
+        if ($user->role === 'representative') {
+            abort_unless($assignee->id === $user->id, 403);
+        } elseif ($user->role === 'supervisor') {
+            abort_unless($assignee->id === $user->id || $assignee->supervisor_id === $user->id, 403);
+        } else {
+            abort_unless(in_array($assignee->role, ['manager', 'supervisor', 'representative'], true), 422);
+        }
+
         $data['reference'] = 'COL-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
         $data['status'] = 'open';
-        $data['assigned_to'] = $request->user()->id;
-        $data['supervisor_id'] = $request->user()->supervisor_id;
+        $data['supervisor_id'] = $assignee->role === 'representative'
+            ? $assignee->supervisor_id
+            : ($assignee->role === 'supervisor' ? $assignee->id : null);
+
         CollectionCase::create($data);
-        return back()->with('success', 'تم فتح ملف التحصيل.');
+        return back()->with('success', 'تم فتح ملف التحصيل وإسناده للموظف المحدد.');
     }
 
     public function show(CollectionCase $case, \App\Services\CollectionAccess $access): Response

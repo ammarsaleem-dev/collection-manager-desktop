@@ -40,7 +40,7 @@ class CollectionCaseController extends Controller
     public function show(CollectionCase $case): Response
     {
         return Inertia::render('Cases/Show', [
-            'case' => $case->load(['customer', 'assignee', 'followups.creator', 'promises.creator']),
+            'case' => $case->load(['customer', 'assignee', 'followups.creator', 'promises.creator', 'receiptAllocations.receipt']),
         ]);
     }
 

@@ -38,8 +38,10 @@ The integration uses Meta WhatsApp Cloud API. Configure these environment variab
 - WHATSAPP_CLOUD_API_TOKEN
 - WHATSAPP_PHONE_NUMBER_ID
 - WHATSAPP_API_VERSION (defaults to v23.0)
+- WHATSAPP_TEMPLATE_NAME (recommended: an approved Meta template with one body text placeholder)
+- WHATSAPP_TEMPLATE_LANGUAGE (defaults to ar)
 
-Each employee who should receive alerts needs a WhatsApp-capable phone number saved with the country code in their employee profile.
+Each employee who should receive alerts needs a WhatsApp-capable phone number saved with the country code in their employee profile. Automated business-initiated messages should use an approved WhatsApp template; configure its exact template name and language. Plain text mode is included for eligible active customer-service windows and may be rejected outside them.
 
 The scheduler must be running for automatic reminders. Promise reminders run daily at 09:00 Asia/Baghdad; escalation checks run at 09:05 Asia/Baghdad. The commands can be run manually:
 - php artisan collection:send-reminders

@@ -5,10 +5,12 @@ type Props={employees:Employee[];departments:{id:number;name:string}[]};
 
 export default function EmployeesIndex({employees,departments}:Props){
  const form=useForm({name:'',username:'',password:'',role:'representative',phone:'',department_id:'',supervisor_id:''});
+ const departmentForm=useForm({name:''});
  return <>
  <Head title="الموظفون"/>
  <main dir="rtl" className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
  <Link href="/dashboard" className="text-sm text-blue-700">لوحة التحكم</Link><h1 className="my-5 text-3xl font-bold">إدارة الموظفين والصلاحيات</h1>
+ <form onSubmit={e=>{e.preventDefault();departmentForm.post('/departments',{onSuccess:()=>departmentForm.reset()});}} className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4"><label className="text-sm">إضافة قسم جديد<input value={departmentForm.data.name} onChange={e=>departmentForm.setData('name',e.target.value)} className="mt-1 block rounded border p-2"/></label><button className="rounded bg-blue-700 px-4 py-2 text-white">إضافة القسم</button></form>
  <form onSubmit={e=>{e.preventDefault();form.post('/employees',{onSuccess:()=>form.reset()});}} className="mb-6 grid gap-3 rounded-xl bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-3">
  <label className="text-sm">الاسم<input value={form.data.name} onChange={e=>form.setData('name',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
  <label className="text-sm">اسم المستخدم<input value={form.data.username} onChange={e=>form.setData('username',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>

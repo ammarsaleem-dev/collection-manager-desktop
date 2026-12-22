@@ -6,12 +6,13 @@ use Tests\TestCase;
 
 class WelcomePageTest extends TestCase
 {
-    public function test_welcome_page_is_available(): void
+    public function test_health_endpoint_is_available(): void
     {
-        $this->get('/')
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page
-                ->component('Welcome')
-            );
+        $this->get('/up')->assertOk();
+    }
+
+    public function test_guest_is_redirected_to_login_from_dashboard(): void
+    {
+        $this->get('/dashboard')->assertRedirect('/login');
     }
 }

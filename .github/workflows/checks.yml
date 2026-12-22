@@ -44,7 +44,7 @@ jobs:
         run: npm run build
 
       - name: Run Laravel tests
-        run: php artisan test
+        run: vendor/bin/phpunit
 
       - name: Check patch whitespace
         run: git diff --check

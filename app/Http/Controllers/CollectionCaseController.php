@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectionCase;
 use App\Models\Customer;
+use App\Models\User;
 use App\Services\CollectionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -11,6 +11,8 @@ class CollectionCase extends Model
 {
     use SoftDeletes;
 
+    protected $appends = ['remaining_amount'];
+
     protected $fillable = ['customer_id', 'reference', 'original_amount', 'paid_amount', 'opened_at', 'due_at', 'status', 'assigned_to', 'supervisor_id', 'description'];
 
     protected function casts(): array

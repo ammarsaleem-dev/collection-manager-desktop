@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
-type Employee={id:number;name:string;username:string;role:string;phone:string|null;is_active:boolean;department?:{name:string}|null};
+type Employee={id:number;name:string;username:string;role:string;phone:string|null;is_active:boolean;department_id:number|null;supervisor_id:number|null;department?:{name:string}|null};
 type Props={employees:Employee[];departments:{id:number;name:string}[]};
 
 export default function EmployeesIndex({employees,departments}:Props){
@@ -22,6 +22,6 @@ export default function EmployeesIndex({employees,departments}:Props){
  <button disabled={form.processing} className="rounded-lg bg-slate-900 px-5 py-2 text-white">إنشاء حساب الموظف</button>
  {Object.values(form.errors).map((e,i)=><p key={i} className="text-sm text-red-600">{e}</p>)}
  </form>
- <section className="overflow-x-auto rounded-xl bg-white shadow-sm"><table className="w-full text-right text-sm"><thead className="bg-slate-50"><tr>{['الموظف','اسم المستخدم','الدور','القسم','الهاتف','الحالة','إجراء'].map(x=><th key={x} className="p-4">{x}</th>)}</tr></thead><tbody>{employees.map(e=><tr key={e.id} className="border-t"><td className="p-4 font-semibold">{e.name}</td><td className="p-4">{e.username}</td><td className="p-4">{e.role==='manager'?'مدير':e.role==='supervisor'?'مشرف':'مندوب'}</td><td className="p-4">{e.department?.name||'—'}</td><td className="p-4">{e.phone||'—'}</td><td className="p-4">{e.is_active?'فعال':'موقوف'}</td><td className="p-4"><button onClick={()=>router.put('/employees/'+e.id,{name:e.name,role:e.role,phone:e.phone||'',department_id:'',supervisor_id:'',is_active:!e.is_active,password:''})} className="text-blue-700 underline">{e.is_active?'إيقاف':'تفعيل'}</button></td></tr>)}</tbody></table></section>
+ <section className="overflow-x-auto rounded-xl bg-white shadow-sm"><table className="w-full text-right text-sm"><thead className="bg-slate-50"><tr>{['الموظف','اسم المستخدم','الدور','القسم','الهاتف','الحالة','إجراء'].map(x=><th key={x} className="p-4">{x}</th>)}</tr></thead><tbody>{employees.map(e=><tr key={e.id} className="border-t"><td className="p-4 font-semibold">{e.name}</td><td className="p-4">{e.username}</td><td className="p-4">{e.role==='manager'?'مدير':e.role==='supervisor'?'مشرف':'مندوب'}</td><td className="p-4">{e.department?.name||'—'}</td><td className="p-4">{e.phone||'—'}</td><td className="p-4">{e.is_active?'فعال':'موقوف'}</td><td className="p-4"><button onClick={()=>router.put('/employees/'+e.id,{name:e.name,role:e.role,phone:e.phone||'',department_id:e.department_id??'',supervisor_id:e.supervisor_id??'',is_active:!e.is_active,password:''})} className="text-blue-700 underline">{e.is_active?'إيقاف':'تفعيل'}</button></td></tr>)}</tbody></table></section>
  </main></>;
 }

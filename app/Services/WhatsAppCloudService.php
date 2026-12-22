@@ -34,8 +34,22 @@ class WhatsAppCloudService
                     'messaging_product' => 'whatsapp',
                     'recipient_type' => 'individual',
                     'to' => $phone,
-                    'type' => 'text',
-                    'text' => ['preview_url' => false, 'body' => $message],
+                    ...(config('services.whatsapp.template_name')
+                        ? [
+                            'type' => 'template',
+                            'template' => [
+                                'name' => config('services.whatsapp.template_name'),
+                                'language' => ['code' => config('services.whatsapp.template_language', 'ar')],
+                                'components' => [[
+                                    'type' => 'body',
+                                    'parameters' => [['type' => 'text', 'text' => $message]],
+                                ]],
+                            ],
+                        ]
+                        : [
+                            'type' => 'text',
+                            'text' => ['preview_url' => false, 'body' => $message],
+                        ]),
                 ]
             );
             if (! $response->successful()) {

@@ -19,7 +19,7 @@ class CollectionCaseController extends Controller
             ->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status))
             ->latest()->paginate(15)->withQueryString();
 
-        return Inertia::render('Cases/Index', ['cases' => $cases, 'filters' => $request->only('q', 'status')]);
+        return Inertia::render('Cases/Index', ['cases' => $cases, 'filters' => $request->only('q', 'status'), 'customers' => Customer::orderBy('name')->get(['id', 'code', 'name'])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -33,6 +33,8 @@ class CollectionCaseController extends Controller
         ]);
         $data['reference'] = 'COL-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
         $data['status'] = 'open';
+        $data['assigned_to'] = $request->user()->id;
+        $data['supervisor_id'] = $request->user()->supervisor_id;
         CollectionCase::create($data);
         return back()->with('success', 'تم فتح ملف التحصيل.');
     }

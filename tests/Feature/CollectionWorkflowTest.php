@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CollectionCase;
+use App\Models\CollectionPromise;
+use App\Models\Customer;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CollectionWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function user(string $username, string $role = 'representative'): User
+    {
+        return User::create([
+            'name' => ucfirst($username),
+            'username' => $username,
+            'password' => 'secret-password',
+            'role' => $role,
+            'is_active' => true,
+        ]);
+    }
+
+    private function collectionCase(User $assignee, int $amount = 10000): CollectionCase
+    {
+        $customer = Customer::create([
+            'code' => 'CUS-'.strtoupper(substr(md5((string) random_int(1, 999999)), 0, 8)),
+            'name' => 'زبون تجريبي',
+            'phone' => '07700000000',
+        ]);
+
+        return CollectionCase::create([
+            'customer_id' => $customer->id,
+            'reference' => 'COL-'.strtoupper(substr(md5((string) random_int(1, 999999)), 0, 8)),
+            'original_amount' => $amount,
+            'paid_amount' => 0,
+            'opened_at' => today(),
+            'due_at' => today(),
+            'status' => 'open',
+            'assigned_to' => $assignee->id,
+        ]);
+    }
+
+    public function test_receipt_does_not_change_balance_until_approved_and_partial_payment_is_applied(): void
+    {
+        $manager = $this->user('manager-one', 'manager');
+        $case = $this->collectionCase($manager);
+        $promise = CollectionPromise::create([
+            'collection_case_id' => $case->id,
+            'created_by' => $manager->id,
+            'promised_amount' => 5000,
+            'received_amount' => 0,
+            'promised_at' => today(),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($manager)->post('/cases/'.$case->id.'/receipts', [
+            'receipt_number' => 'RCPT-TEST-001',
+            'amount' => 3000,
+            'received_at' => now()->toDateTimeString(),
+            'notes' => 'دفعة تجريبية',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('receipts', ['receipt_number' => 'RCPT-TEST-001', 'status' => 'pending']);
+        $this->assertDatabaseHas('collection_cases', ['id' => $case->id, 'paid_amount' => 0]);
+
+        $receipt = \App\Models\Receipt::where('receipt_number', 'RCPT-TEST-001')->firstOrFail();
+        $this->post('/receipts/'.$receipt->id.'/approve')->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('collection_cases', ['id' => $case->id, 'paid_amount' => 3000]);
+        $this->assertDatabaseHas('collection_promises', [
+            'id' => $promise->id,
+            'received_amount' => 3000,
+            'status' => 'partial',
+        ]);
+        $this->assertDatabaseHas('receipts', ['id' => $receipt->id, 'status' => 'approved']);
+    }
+
+    public function test_no_answer_pauses_all_open_promise_reminders_without_deleting_promises(): void
+    {
+        $representative = $this->user('rep-one');
+        $case = $this->collectionCase($representative);
+
+        $first = CollectionPromise::create([
+            'collection_case_id' => $case->id,
+            'created_by' => $representative->id,
+            'promised_amount' => 2000,
+            'received_amount' => 0,
+            'promised_at' => today()->addDay(),
+            'status' => 'pending',
+        ]);
+        $second = CollectionPromise::create([
+            'collection_case_id' => $case->id,
+            'created_by' => $representative->id,
+            'promised_amount' => 3000,
+            'received_amount' => 0,
+            'promised_at' => today()->addDays(2),
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($representative)->post('/cases/'.$case->id.'/followups', [
+            'channel' => 'phone',
+            'outcome' => 'no_answer',
+            'followed_up_at' => now()->toDateTimeString(),
+            'notes' => 'لم يرد',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('collection_promises', ['id' => $first->id, 'reminders_paused' => true]);
+        $this->assertDatabaseHas('collection_promises', ['id' => $second->id, 'reminders_paused' => true]);
+        $this->assertDatabaseCount('collection_promises', 2);
+    }
+
+    public function test_representative_cannot_open_another_representatives_case(): void
+    {
+        $owner = $this->user('owner-rep');
+        $other = $this->user('other-rep');
+        $case = $this->collectionCase($owner);
+
+        $this->actingAs($other)->get('/cases/'.$case->id)->assertForbidden();
+    }
+}

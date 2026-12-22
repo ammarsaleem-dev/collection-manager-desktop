@@ -77,12 +77,18 @@ class ReceiptController extends Controller
     public function reject(Request $request, Receipt $receipt, CollectionAccess $access): RedirectResponse
     {
         abort_unless(in_array($request->user()->role, ['manager', 'supervisor'], true), 403);
-        $receipt->load('allocations.collectionCase.assignee');
-        foreach ($receipt->allocations as $allocation) abort_unless($access->allows($request->user(), $allocation->collectionCase), 403);
-        if ($receipt->status !== 'pending') {
-            throw ValidationException::withMessages(['receipt' => 'لا يمكن رفض سند تمت معالجته.']);
-        }
-        $receipt->update(['status' => 'rejected', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
+        DB::transaction(function () use ($request, $receipt, $access): void {
+            $receipt = Receipt::whereKey($receipt->id)->lockForUpdate()->firstOrFail();
+            $receipt->load('allocations.collectionCase.assignee');
+            foreach ($receipt->allocations as $allocation) {
+                abort_unless($access->allows($request->user(), $allocation->collectionCase), 403);
+            }
+            if ($receipt->status !== 'pending') {
+                throw ValidationException::withMessages(['receipt' => 'لا يمكن رفض سند تمت معالجته.']);
+            }
+            $receipt->update(['status' => 'rejected', 'approved_by' => $request->user()->id, 'approved_at' => now()]);
+        });
+
         return back()->with('success', 'تم رفض سند القبض دون تغيير رصيد الدين.');
     }
 }

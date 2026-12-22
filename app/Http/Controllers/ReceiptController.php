@@ -41,7 +41,7 @@ class ReceiptController extends Controller
     public function approve(Request $request, Receipt $receipt, CollectionAccess $access): RedirectResponse
     {
         abort_unless(in_array($request->user()->role, ['manager', 'supervisor'], true), 403);
-        DB::transaction(function () use ($request, $receipt): void {
+        DB::transaction(function () use ($request, $receipt, $access): void {
             $receipt = Receipt::whereKey($receipt->id)->lockForUpdate()->firstOrFail();
             if ($receipt->status !== 'pending') {
                 throw ValidationException::withMessages(['receipt' => 'السند ليس بانتظار الاعتماد.']);

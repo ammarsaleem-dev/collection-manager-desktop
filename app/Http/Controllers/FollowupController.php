@@ -14,7 +14,7 @@ class FollowupController extends Controller
         abort_unless($access->allows($request->user(), $case), 403);
         $data = $request->validate([
             'channel' => ['required', 'in:phone,visit,whatsapp,other'],
-            'outcome' => ['required', 'in:contacted,no_answer,postponed,dispute,partial_payment,paid'],
+            'outcome' => ['required', 'in:contacted,no_answer,postponed,dispute,partial_payment'],
             'notes' => ['nullable', 'string'],
             'followed_up_at' => ['required', 'date'],
             'next_followup_at' => ['nullable', 'date', 'after:followed_up_at'],

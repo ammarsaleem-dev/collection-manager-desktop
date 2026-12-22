@@ -21,6 +21,10 @@ class FollowupController extends Controller
         ]);
         $data['created_by'] = $request->user()->id;
         $case->followups()->create($data);
+        $promise = $case->promises()->whereIn('status', ['pending', 'partial'])->latest('id')->first();
+        if ($promise) {
+            $promise->update(['reminders_paused' => in_array($data['outcome'], ['no_answer', 'postponed'], true)]);
+        }
         return back()->with('success', 'تم تسجيل نتيجة المتابعة.');
     }
 }

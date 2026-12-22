@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/react';
 type AuditLog={id:number;event:string;auditable_type:string;auditable_id:number;old_values:Record<string,unknown>|null;new_values:Record<string,unknown>|null;ip_address:string|null;created_at:string;user?:{name:string}|null};
 type Props={logs:{data:AuditLog[];links:{url:string|null;label:string;active:boolean}[]}};
 
-const describeType=(type:string)=>type.split('\\\\').pop()||type;
+const describeType=(type:string)=>type.split('\\').pop()||type;
 const describeEvent=(event:string)=>event==='created'?'إنشاء':event==='updated'?'تعديل':event==='deleted'?'حذف':event;
 
 export default function AuditLogsIndex({logs}:Props){

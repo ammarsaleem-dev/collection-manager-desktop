@@ -121,4 +121,45 @@ class CollectionWorkflowTest extends TestCase
 
         $this->actingAs($other)->get('/cases/'.$case->id)->assertForbidden();
     }
+
+    public function test_supervisor_can_assign_a_new_case_to_a_team_representative(): void
+    {
+        $supervisor = $this->user('team-supervisor', 'supervisor');
+        $representative = $this->user('team-rep');
+        $representative->update(['supervisor_id' => $supervisor->id]);
+        $customer = Customer::create(['code' => 'CUS-TEAM-01', 'name' => 'زبون الفريق']);
+
+        $this->actingAs($supervisor)->post('/cases', [
+            'customer_id' => $customer->id,
+            'original_amount' => 12000,
+            'opened_at' => today()->toDateString(),
+            'due_at' => today()->addDays(10)->toDateString(),
+            'assigned_to' => $representative->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('collection_cases', [
+            'customer_id' => $customer->id,
+            'assigned_to' => $representative->id,
+            'supervisor_id' => $supervisor->id,
+            'original_amount' => 12000,
+        ]);
+    }
+
+    public function test_supervisor_cannot_assign_a_case_outside_their_team(): void
+    {
+        $supervisor = $this->user('team-supervisor-two', 'supervisor');
+        $otherSupervisor = $this->user('other-supervisor', 'supervisor');
+        $otherRepresentative = $this->user('other-team-rep');
+        $otherRepresentative->update(['supervisor_id' => $otherSupervisor->id]);
+        $customer = Customer::create(['code' => 'CUS-TEAM-02', 'name' => 'زبون خارج الفريق']);
+
+        $this->actingAs($supervisor)->post('/cases', [
+            'customer_id' => $customer->id,
+            'original_amount' => 5000,
+            'opened_at' => today()->toDateString(),
+            'assigned_to' => $otherRepresentative->id,
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('collection_cases', ['customer_id' => $customer->id]);
+    }
 }

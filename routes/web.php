@@ -5,6 +5,7 @@ use App\Http\Controllers\CollectionCaseController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FollowupController;
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PromiseController;
 use App\Http\Controllers\ReceiptController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,9 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+    Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::put('/employees/{user}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::get('/', fn () => redirect('/dashboard'));
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');

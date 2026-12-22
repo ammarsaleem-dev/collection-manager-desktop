@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 
 type Props={case:{id:number;reference:string;original_amount:number;paid_amount:number;remaining_amount:number;status:string;customer:{name:string;phone:string|null};followups:any[];promises:any[];receiptAllocations:any[]}};
 const money=(n:number)=>new Intl.NumberFormat('ar-IQ').format(n)+' د.ع';
@@ -40,7 +40,7 @@ export default function CaseShow({case:item}:Props){
  <label className="text-sm">ملاحظات<input value={receipt.data.notes} onChange={e=>receipt.setData('notes',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
  <div><button className="rounded bg-emerald-700 px-5 py-2 text-white">تسجيل السند بانتظار الاعتماد</button></div>
  </form>
- <div className="mt-5">{item.receiptAllocations?.map(a=><div key={a.id} className="border-t py-2 text-sm">{a.receipt.receipt_number} · {money(a.amount)} · {a.receipt.status==='approved'?'معتمد':a.receipt.status==='rejected'?'مرفوض':'بانتظار الاعتماد'}</div>)}</div>
+ <div className="mt-5">{item.receiptAllocations?.map(a=><div key={a.id} className="border-t py-2 text-sm">{a.receipt.receipt_number} · {money(a.amount)} · {a.receipt.status==='approved'?'معتمد':a.receipt.status==='rejected'?'مرفوض':'بانتظار الاعتماد'} {a.receipt.status==='pending' && <span className="mr-3 inline-flex gap-2"><button type="button" onClick={()=>router.post('/receipts/'+a.receipt.id+'/approve')} className="text-emerald-700 underline">اعتماد</button><button type="button" onClick={()=>router.post('/receipts/'+a.receipt.id+'/reject')} className="text-red-700 underline">رفض</button></span>}</div>)}</div>
  </section>
  <section className="mt-6 grid gap-6 xl:grid-cols-2">
  <article className="rounded-xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-bold">سجل المتابعات</h2>{item.followups.length?item.followups.map(f=><div key={f.id} className="border-b py-3 last:border-0"><p className="font-semibold">{f.outcome} · {new Date(f.followed_up_at).toLocaleString('ar-IQ')}</p><p className="mt-1 text-sm text-slate-600">{f.notes||'بدون ملاحظات'}</p></div>):<p className="text-sm text-slate-500">لا توجد متابعات مسجلة.</p>}</article>

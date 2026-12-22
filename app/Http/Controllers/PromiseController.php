@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\CollectionCase;
+use App\Services\CollectionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class PromiseController extends Controller
 {
-    public function store(Request $request, CollectionCase $case): RedirectResponse
+    public function store(Request $request, CollectionCase $case, CollectionAccess $access): RedirectResponse
     {
+        abort_unless($access->allows($request->user(), $case), 403);
         $data = $request->validate([
             'promised_amount' => ['required', 'integer', 'min:1', 'max:'.$case->remaining_amount],
             'promised_at' => ['required', 'date', 'after_or_equal:today'],

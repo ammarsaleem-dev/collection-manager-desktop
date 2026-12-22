@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Models\CollectionPromise;
+use App\Services\WhatsAppCloudService;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 
@@ -33,13 +36,6 @@ Artisan::command('app:create-admin', function () {
     ]);
     $this->info('تم إنشاء حساب المدير بنجاح.');
 })->purpose('Create the first manager account securely');
-
-
-use App\Models\CollectionCase;
-use App\Models\CollectionPromise;
-use App\Models\User;
-use App\Services\WhatsAppCloudService;
-use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('collection:send-reminders', function (WhatsAppCloudService $whatsapp) {
     $count = 0;

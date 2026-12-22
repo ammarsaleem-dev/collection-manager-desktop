@@ -12,13 +12,23 @@ class WhatsAppCloudService
     public function sendToEmployee(User $user, string $eventKey, string $message): bool
     {
         $phone = preg_replace('/[^0-9]/', '', (string) $user->phone);
-        if (! $phone) return false;
 
         $log = WhatsAppNotificationLog::firstOrCreate(
             ['event_key' => $eventKey.':'.$user->id],
-            ['user_id' => $user->id, 'recipient' => $phone, 'message' => $message, 'status' => 'pending']
+            [
+                'user_id' => $user->id,
+                'recipient' => $phone ?: '',
+                'message' => $message,
+                'status' => $phone ? 'pending' : 'failed',
+                'error' => $phone ? null : 'Employee phone number is not configured.',
+            ]
         );
         if ($log->status === 'sent') return true;
+        if (! $phone) {
+            $log->update(['status' => 'failed', 'error' => 'Employee phone number is not configured.']);
+            return false;
+        }
+        $log->update(['recipient' => $phone, 'error' => null]);
 
         $token = config('services.whatsapp.token');
         $phoneNumberId = config('services.whatsapp.phone_number_id');

@@ -10,6 +10,7 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\PromiseController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\NotificationLogController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -26,6 +27,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/', fn () => redirect('/dashboard'));
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/notifications', [NotificationLogController::class, 'index'])->name('notifications.index');
     Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
     Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');

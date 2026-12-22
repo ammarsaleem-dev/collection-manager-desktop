@@ -37,7 +37,7 @@ class ReportController extends Controller
                 'fulfilled' => (clone $promises)->where('status', 'fulfilled')->count(),
             ],
             'byRepresentative' => (clone $cases)->selectRaw('assigned_to, COUNT(*) as cases_count, SUM(original_amount) as original_amount, SUM(paid_amount) as paid_amount')->with('assignee:id,name')->groupBy('assigned_to')->get(),
-            'pendingReceipts' => Receipt::where('status', 'pending')->count(),
+            'pendingReceipts' => Receipt::where('status', 'pending')->whereHas('allocations.collectionCase', $scope)->count(),
         ]);
     }
 }

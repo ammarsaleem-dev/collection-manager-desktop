@@ -3,13 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\CollectionCase;
+use App\Services\CollectionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class FollowupController extends Controller
 {
-    public function store(Request $request, CollectionCase $case): RedirectResponse
+    public function store(Request $request, CollectionCase $case, CollectionAccess $access): RedirectResponse
     {
+        abort_unless($access->allows($request->user(), $case), 403);
         $data = $request->validate([
             'channel' => ['required', 'in:phone,visit,whatsapp,other'],
             'outcome' => ['required', 'in:contacted,no_answer,postponed,dispute,partial_payment,paid'],

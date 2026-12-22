@@ -1,33 +1,58 @@
 # Collection Manager Desktop
 
-Independent Windows desktop application for customer debt follow-up and collections.
+Independent local-first Windows desktop application for customer debt follow-up and collections.
 
 ## Technology
 
 - Laravel 13
-- React + Inertia.js + Tailwind CSS
-- NativePHP Desktop v2 (compatibility validation required)
-- SQLite (local-first)
-- Windows 11 development target; Windows x64 packaging target
+- React 19 + Inertia.js 3 + Tailwind CSS 4
+- NativePHP Desktop v2 (runtime compatibility validation required)
+- SQLite local-first database
+- Windows 11 development target; Windows x64 packaging workflow
 
-## Compatibility note
+## Implemented modules
 
-NativePHP Desktop v2 documentation describes PHP 8.3+ and Laravel 11+, while its support policy currently lists Laravel 11 and 12. The NativePHP 2.6.0 package metadata accepts Illuminate 13 dependencies, but that alone does not guarantee runtime or packaging compatibility. Laravel 13 integration and Windows packaging must be verified in CI before being treated as supported.
+- Login and manager-created employee accounts.
+- Manager, supervisor, and representative roles.
+- Departments and supervisor assignment.
+- Customer creation, search, edit, and delete (deletion is blocked when collection cases exist).
+- Collection cases, assigned representatives, debt balances, and case history.
+- Follow-up records and next appointment dates.
+- Payment promises and partial/fulfilled status tracking.
+- Receipt entry, approval/rejection by manager or supervisor, and balance updates only after approval.
+- Audit logs for core business record changes.
+- Collection dashboard and reports by representative.
+- Employee WhatsApp Cloud API reminders, escalation notifications, and delivery logs.
+- Daily scheduler configured for Asia/Baghdad.
 
-## Product boundaries
+## Important business rules
 
-- This is an independent project and is not part of `ai-commerce-manager`.
-- Phase one sends WhatsApp notifications to employees only; customer WhatsApp messages are deferred.
-- Historical collection promises and follow-up records must be retained.
-- A promise is not considered paid until matched with an approved receipt.
-- SQLite data must live outside the application installation directory so updates and reinstalls do not erase business data.
-- Never commit credentials or real customer personal data.
+- A contact outcome and a payment-promise status are separate.
+- "No answer" is not a failed promise.
+- A payment is not reflected in the debt balance until its receipt is approved.
+- Partial payments preserve the outstanding balance.
+- Historical follow-ups and promises are retained.
+- Customer WhatsApp messaging is not included in phase one.
+- SQLite data is stored outside the Windows application installation directory.
 
-## Delivery plan
+## NativePHP compatibility
 
-1. Validate Laravel 13, NativePHP Desktop v2, PHP, and Node compatibility.
-2. Scaffold the application and establish automated CI checks.
-3. Implement authentication, roles, departments, and employee access.
-4. Implement customers, debt import, collection cases, follow-ups, and promises.
-5. Add reminders, escalation, employee WhatsApp notification logs, and reports.
-6. Verify Windows x64 packaging, installation, upgrades, and data persistence.
+NativePHP Desktop v2 documentation describes PHP 8.3+ and Laravel 11+, while its support policy lists Laravel 11 and 12. NativePHP 2.6.0 package metadata resolves with Illuminate 13 dependencies, but dependency resolution alone does not prove runtime compatibility. The Windows packaging workflow is provided for an actual build test. Do not consider the app production-ready until NativePHP startup, Windows packaging, and upgrade/data-persistence tests pass on Windows 11.
+
+## CI and build workflows
+
+- Project checks: Composer dependency installation, frontend build, PHPUnit, and whitespace checks.
+- Windows desktop package: manually triggered workflow in GitHub Actions; attempts to create a Windows x64 NativePHP package and upload its build output.
+
+## Setup and operations
+
+See [docs/OPERATIONS.md](docs/OPERATIONS.md) for initial administrator creation, WhatsApp Cloud API configuration, scheduled jobs, and SQLite backup guidance.
+
+## Not yet finalized
+
+- Live NativePHP runtime validation and an actual Windows installer artifact.
+- Excel debt/customer import and export.
+- Organization-specific WhatsApp Cloud API credentials and delivery validation.
+- Production acceptance testing for permissions, workflows, and backup/restore on a clean Windows 11 device.
+
+Never commit real customer data, WhatsApp tokens, or passwords.

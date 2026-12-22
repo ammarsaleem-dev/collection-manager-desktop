@@ -98,9 +98,15 @@ Artisan::command('collection:check-escalations', function (WhatsAppCloudService 
         $daysLate = $baseDate ? (int) $baseDate->startOfDay()->diffInDays(today(), false) : 0;
         $missed = $case->promises()->whereIn('status', ['pending', 'partial'])->where('reminders_paused', false)->whereDate('promised_at', '<', today())->count();
         $level = null;
-        if ($daysLate >= 90) $level = 'critical';
-        elseif ($daysLate >= 60 || $missed >= 3) $level = 'manager';
-        elseif ($daysLate >= 15 || $missed >= 2) $level = 'supervisor';
+        $supervisorDays = config('collection.escalation.supervisor_days', 15);
+        $managerDays = config('collection.escalation.manager_days', 60);
+        $criticalDays = config('collection.escalation.critical_days', 90);
+        $supervisorMissed = config('collection.escalation.supervisor_missed_promises', 2);
+        $managerMissed = config('collection.escalation.manager_missed_promises', 3);
+
+        if ($daysLate >= $criticalDays) $level = 'critical';
+        elseif ($daysLate >= $managerDays || $missed >= $managerMissed) $level = 'manager';
+        elseif ($daysLate >= $supervisorDays || $missed >= $supervisorMissed) $level = 'supervisor';
         if (! $level) continue;
 
         $reason = 'تأخر '.$daysLate.' يوماً، ووعود متأخرة غير منفذة: '.$missed;

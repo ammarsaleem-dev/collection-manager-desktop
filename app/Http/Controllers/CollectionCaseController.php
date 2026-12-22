@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectionCase;
 use App\Models\Customer;
+use App\Services\CollectionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,6 +16,8 @@ class CollectionCaseController extends Controller
     public function index(Request $request): Response
     {
         $cases = CollectionCase::with(['customer', 'assignee'])
+            ->when($request->user()->role === 'representative', fn ($q) => $q->where('assigned_to', $request->user()->id))
+            ->when($request->user()->role === 'supervisor', fn ($q) => $q->where(fn ($scope) => $scope->where('assigned_to', $request->user()->id)->orWhere('supervisor_id', $request->user()->id)->orWhereHas('assignee', fn ($a) => $a->where('supervisor_id', $request->user()->id))))
             ->when($request->string('q')->toString(), fn ($q, $term) => $q->where(fn ($search) => $search->where('reference', 'like', "%{$term}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%"))))
             ->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status))
             ->latest()->paginate(15)->withQueryString();
@@ -39,15 +42,17 @@ class CollectionCaseController extends Controller
         return back()->with('success', 'تم فتح ملف التحصيل.');
     }
 
-    public function show(CollectionCase $case): Response
+    public function show(CollectionCase $case, \App\Services\CollectionAccess $access): Response
     {
+        abort_unless($access->allows(request()->user(), $case), 403);
         return Inertia::render('Cases/Show', [
             'case' => $case->load(['customer', 'assignee', 'followups.creator', 'promises.creator', 'receiptAllocations.receipt']),
         ]);
     }
 
-    public function close(CollectionCase $case): RedirectResponse
+    public function close(CollectionCase $case, \App\Services\CollectionAccess $access): RedirectResponse
     {
+        abort_unless($access->allows(request()->user(), $case), 403);
         if ($case->remaining_amount > 0) {
             return back()->withErrors(['case' => 'لا يمكن إغلاق الملف قبل تسوية كامل المبلغ.']);
         }

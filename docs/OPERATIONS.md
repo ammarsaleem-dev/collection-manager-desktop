@@ -100,7 +100,7 @@
 المرحلة الحالية ترسل التنبيهات للموظفين فقط. لا توجد رسائل للزبائن في هذه المرحلة.
 
 المتغيرات التي تقرؤها الخدمة:
-- WHATSAPP_ACCESS_TOKEN
+- WHATSAPP_CLOUD_API_TOKEN
 - WHATSAPP_PHONE_NUMBER_ID
 - WHATSAPP_API_VERSION (الافتراضي v23.0)
 - WHATSAPP_TEMPLATE_NAME

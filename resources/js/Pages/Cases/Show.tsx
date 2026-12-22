@@ -1,11 +1,12 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
-type Props={case:{id:number;reference:string;original_amount:number;paid_amount:number;remaining_amount:number;status:string;customer:{name:string;phone:string|null};followups:any[];promises:any[]}};
+type Props={case:{id:number;reference:string;original_amount:number;paid_amount:number;remaining_amount:number;status:string;customer:{name:string;phone:string|null};followups:any[];promises:any[];receiptAllocations:any[]}};
 const money=(n:number)=>new Intl.NumberFormat('ar-IQ').format(n)+' د.ع';
 
 export default function CaseShow({case:item}:Props){
  const follow=useForm({channel:'phone',outcome:'contacted',notes:'',followed_up_at:new Date().toISOString().slice(0,16),next_followup_at:''});
  const promise=useForm({promised_amount:'',promised_at:new Date().toISOString().slice(0,10),notes:''});
+ const receipt=useForm({receipt_number:'',amount:'',received_at:new Date().toISOString().slice(0,16),notes:''});
  return <>
  <Head title={'ملف '+item.reference}/>
  <main dir="rtl" className="min-h-screen bg-slate-100 p-6 text-slate-900 md:p-10">
@@ -28,6 +29,18 @@ export default function CaseShow({case:item}:Props){
  <label className="mb-3 block text-sm">ملاحظات<textarea value={promise.data.notes} onChange={e=>promise.setData('notes',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
  <button className="rounded bg-slate-900 px-5 py-2 text-white">حفظ الوعد</button>
  </form>
+ </section>
+ <section className="mt-6 rounded-xl bg-white p-5 shadow-sm">
+ <h2 className="mb-4 text-lg font-bold">تسجيل سند قبض</h2>
+ <p className="mb-4 text-sm text-slate-500">لن يتغير رصيد الدين إلا بعد اعتماد السند من المشرف أو المدير.</p>
+ <form onSubmit={e=>{e.preventDefault();receipt.post('/cases/'+item.id+'/receipts',{preserveScroll:true,onSuccess:()=>receipt.reset('receipt_number','amount','notes')});}} className="grid gap-3 sm:grid-cols-2">
+ <label className="text-sm">رقم السند<input value={receipt.data.receipt_number} onChange={e=>receipt.setData('receipt_number',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">المبلغ<input type="number" min="1" max={item.remaining_amount} value={receipt.data.amount} onChange={e=>receipt.setData('amount',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">تاريخ القبض<input type="datetime-local" value={receipt.data.received_at} onChange={e=>receipt.setData('received_at',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <label className="text-sm">ملاحظات<input value={receipt.data.notes} onChange={e=>receipt.setData('notes',e.target.value)} className="mt-1 w-full rounded border p-2"/></label>
+ <div><button className="rounded bg-emerald-700 px-5 py-2 text-white">تسجيل السند بانتظار الاعتماد</button></div>
+ </form>
+ <div className="mt-5">{item.receiptAllocations?.map(a=><div key={a.id} className="border-t py-2 text-sm">{a.receipt.receipt_number} · {money(a.amount)} · {a.receipt.status==='approved'?'معتمد':a.receipt.status==='rejected'?'مرفوض':'بانتظار الاعتماد'}</div>)}</div>
  </section>
  <section className="mt-6 grid gap-6 xl:grid-cols-2">
  <article className="rounded-xl bg-white p-5 shadow-sm"><h2 className="mb-4 text-lg font-bold">سجل المتابعات</h2>{item.followups.length?item.followups.map(f=><div key={f.id} className="border-b py-3 last:border-0"><p className="font-semibold">{f.outcome} · {new Date(f.followed_up_at).toLocaleString('ar-IQ')}</p><p className="mt-1 text-sm text-slate-600">{f.notes||'بدون ملاحظات'}</p></div>):<p className="text-sm text-slate-500">لا توجد متابعات مسجلة.</p>}</article>

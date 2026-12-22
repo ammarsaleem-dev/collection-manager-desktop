@@ -15,7 +15,7 @@ class CollectionCaseController extends Controller
     public function index(Request $request): Response
     {
         $cases = CollectionCase::with(['customer', 'assignee'])
-            ->when($request->string('q')->toString(), fn ($q, $term) => $q->where('reference', 'like', "%{$term}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%")))
+            ->when($request->string('q')->toString(), fn ($q, $term) => $q->where(fn ($search) => $search->where('reference', 'like', "%{$term}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%")))
             ->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status))
             ->latest()->paginate(15)->withQueryString();
 

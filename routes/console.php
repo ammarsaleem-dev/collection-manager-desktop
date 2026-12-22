@@ -98,8 +98,8 @@ Artisan::command('collection:check-escalations', function (WhatsAppCloudService 
         $daysLate = $baseDate ? (int) $baseDate->startOfDay()->diffInDays(today(), false) : 0;
         $missed = $case->promises()->whereIn('status', ['pending', 'partial'])->where('reminders_paused', false)->whereDate('promised_at', '<', today())->count();
         $level = null;
-        if ($daysLate > 90) $level = 'critical';
-        elseif ($daysLate > 60 || $missed >= 3) $level = 'manager';
+        if ($daysLate >= 90) $level = 'critical';
+        elseif ($daysLate >= 60 || $missed >= 3) $level = 'manager';
         elseif ($daysLate >= 15 || $missed >= 2) $level = 'supervisor';
         if (! $level) continue;
 

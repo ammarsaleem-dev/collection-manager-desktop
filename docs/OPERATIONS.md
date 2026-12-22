@@ -1,76 +1,143 @@
-# Operations and setup guide
+# دليل التنصيب والتشغيل والصيانة
 
-## Current application scope
+## 1. متطلبات Windows 11
+التشغيل من المصدر داخل نافذة Desktop لا يحتاج إلى ملف EXE، لكنه يحتاج إلى:
+- Windows 11 64-bit
+- PHP 8.3 أو أحدث
+- Composer 2.x
+- Node.js 22 أو أحدث وnpm
+- Git
 
-The application is a local-first Windows desktop collection manager built with Laravel 13, React, Inertia, Tailwind CSS, SQLite, and NativePHP Desktop v2.
+تأكد من أن الأوامر التالية تعمل في PowerShell:
 
-Implemented application areas:
-- Username/password sign-in and manager-created employee accounts.
-- Employee roles: manager, supervisor, representative.
-- Departments and employee supervisor assignments.
-- Customer records and search.
-- Collection cases with opening date, due date, assigned employee, original amount, paid amount, and remaining balance.
-- Follow-up history and next follow-up appointments.
-- Payment promises and their history.
-- Receipt submission, manager/supervisor approval or rejection, and balance updates only after approval.
-- Audit history for key customer, case, follow-up, promise, receipt, and employee records.
-- Collection summary reports and employee collection totals.
-- WhatsApp Cloud API integration for employee reminders and escalation messages, with delivery logs and duplicate prevention.
+    php -v
+    composer -V
+    node -v
+    npm -v
+    git --version
 
-## First setup
+## 2. تنزيل المشروع
+افتح PowerShell في المجلد الذي تريد وضع المشروع فيه:
 
-1. Install the packaged Windows application.
-2. Start the application and complete the initial database migration step if prompted by the release build.
-3. Create the first manager from the application console using the command php artisan app:create-admin during provisioning. The command asks for a name, username, and password; it does not ship with a default password.
-4. Sign in with that manager account.
-5. Add departments, supervisors, and representatives from the Employees page.
-6. Add customers and open collection cases.
+    git clone https://github.com/ammarsaleem-dev/collection-manager-desktop.git
+    cd collection-manager-desktop
 
-## Persistent database and backup
+## 3. الإعداد لأول مرة
+اسمح بتشغيل السكربت لهذه الجلسة فقط ثم شغّله:
 
-On Windows, the default SQLite database is stored under the current user's AppData roaming directory in CollectionManager/database.sqlite, outside the installation directory. Reinstalling or updating the application should not remove it.
+    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+    .\scripts\setup-windows.ps1
 
-Back up the database by closing the application and copying that SQLite file to secure storage. Keep multiple dated backups. Do not place real customer data in GitHub.
+السكربت ينفذ:
+1. التحقق من إصدارات PHP وNode.js.
+2. تثبيت حزم PHP عبر Composer.
+3. تثبيت حزم الواجهة عبر npm.
+4. إنشاء ملف .env من .env.example إذا لم يكن موجوداً.
+5. إنشاء مفتاح Laravel.
+6. تثبيت NativePHP Desktop واعتماديات Electron.
+7. تنفيذ migrations لقاعدة SQLite.
+8. طلب اسم المدير واسم المستخدم وكلمة المرور وإنشاء حسابه.
 
-## WhatsApp employee notifications
+لا توجد كلمة مرور افتراضية داخل المشروع. احتفظ ببيانات المدير في مكان آمن.
 
-The integration uses Meta WhatsApp Cloud API. Configure these environment variables in the private runtime environment; never commit real credentials:
-- WHATSAPP_CLOUD_API_TOKEN
+## 4. تشغيل التطبيق وإيقافه
+لتشغيل نافذة البرنامج:
+
+    .\scripts\run-windows.ps1
+
+لإيقافه أغلق نافذة البرنامج أو اضغط Ctrl+C في نافذة PowerShell.
+
+## 5. تشغيل التنبيهات التلقائية
+التذكيرات والتصعيد تعتمد على Laravel Scheduler. افتح نافذة PowerShell ثانية واتركها تعمل:
+
+    .\scripts\run-scheduler-windows.ps1
+
+مواعيد الجدولة بتوقيت بغداد:
+- 09:00 صباحاً: تذكيرات الوعود والمتابعات المستحقة.
+- 09:05 صباحاً: فحص التصعيد وإشعار المشرف أو المدير.
+
+للتنفيذ اليدوي:
+
+    php artisan collection:send-reminders
+    php artisan collection:check-escalations
+
+إذا أغلقت نافذة المجدول فلن تنفذ المهام حتى تعيد تشغيله. يمكن إعداد Windows Task Scheduler لاحقاً لتشغيل المجدول تلقائياً عند تسجيل الدخول.
+
+## 6. إنشاء الموظفين والهيكل
+1. سجّل الدخول بحساب المدير.
+2. افتح صفحة الموظفين.
+3. أضف الأقسام أولاً عند الحاجة.
+4. أضف حسابات المشرفين.
+5. أضف حسابات المندوبين وحدد المشرف المباشر والقسم ورقم الهاتف.
+6. أوقف حساب الموظف عند الحاجة بدلاً من حذفه حتى لا تفقد أثره التاريخي.
+
+الأدوار:
+- المدير: إدارة الموظفين والأقسام ومتابعة جميع الملفات والتقارير واعتماد السندات.
+- المشرف: متابعة الملفات الواقعة ضمن نطاق إشرافه ومراجعة واعتماد السندات ضمن نطاقه.
+- المندوب: متابعة الملفات المسندة إليه وتسجيل الاتصالات والوعود وسندات القبض.
+
+## 7. سير التحصيل
+1. أضف الزبون مع رمز/كود فريد ورقم الهاتف والموقع.
+2. افتح ملف تحصيل وسجل المبلغ الأصلي وتاريخ الاستحقاق والمندوب المسؤول.
+3. افتح الملف وسجل كل اتصال أو زيارة مع القناة والنتيجة والملاحظات وموعد المتابعة القادم.
+4. عند اتفاق الزبون على الدفع، أضف وعد التسديد بمبلغه وتاريخه.
+5. عند استلام المال، سجّل سند قبض برقم فريد ومبلغ وتاريخ الاستلام.
+6. يبقى السند معلقاً ولا يغيّر رصيد الدين حتى يراجعه مدير أو مشرف مخوّل ويعتمده.
+7. عند الاعتماد، يوزع النظام المبلغ على الوعود المفتوحة حسب تاريخها ويحدث المقبوض والمتبقي. الدفعة الجزئية تبقي المتبقي ظاهراً.
+8. لا يُغلق ملف التحصيل قبل تسوية كامل المبلغ.
+
+نتائج المتابعة لا تتضمن حالة «مدفوع»؛ الدفع لا يثبت إلا بسند قبض معتمد. «لم يرد» و«طلب تأجيل» لا يعنيان فشل الوعد، بل يوقفان تذكيرات الوعود النشطة لحين متابعة جديدة.
+
+## 8. التصعيد
+القواعد الأولية:
+- 15 يوماً أو أكثر من التأخير، أو وعدان متأخران: تصعيد للمشرف.
+- 60 يوماً أو أكثر، أو ثلاثة وعود متأخرة: تصعيد للمدير.
+- 90 يوماً أو أكثر: حالة حرجة.
+
+التصعيد يسجل في النظام ويرسل تنبيهاً للمسؤولين وفق الإعدادات، ولا يغير مبلغ الدين ولا يوقف البيع تلقائياً.
+
+## 9. WhatsApp للموظفين
+المرحلة الحالية ترسل التنبيهات للموظفين فقط. لا توجد رسائل للزبائن في هذه المرحلة.
+
+المتغيرات التي تقرؤها الخدمة:
+- WHATSAPP_ACCESS_TOKEN
 - WHATSAPP_PHONE_NUMBER_ID
-- WHATSAPP_API_VERSION (defaults to v23.0)
-- WHATSAPP_TEMPLATE_NAME (recommended: an approved Meta template with one body text placeholder)
-- WHATSAPP_TEMPLATE_LANGUAGE (defaults to ar)
+- WHATSAPP_API_VERSION (الافتراضي v23.0)
+- WHATSAPP_TEMPLATE_NAME
+- WHATSAPP_TEMPLATE_LANGUAGE (الافتراضي ar)
 
-Each employee who should receive alerts needs a WhatsApp-capable phone number saved with the country code in their employee profile. Automated business-initiated messages should use an approved WhatsApp template; configure its exact template name and language. Plain text mode is included for eligible active customer-service windows and may be rejected outside them.
+أدخل أرقام الموظفين بصيغة دولية مع رمز البلد. للرسائل التي تبدأها الشركة خارج نافذة خدمة العملاء، استخدم قالب Meta معتمداً مطابقاً للاسم واللغة والمتغيرات المطلوبة. افحص سجل الإشعارات لمعرفة النجاح أو الفشل. لا تعتبر الإرسال مفعلاً فعلياً قبل اختبار بيانات Meta الحقيقية.
 
-The scheduler must be running for automatic reminders. Promise reminders run daily at 09:00 Asia/Baghdad; escalation checks run at 09:05 Asia/Baghdad. The commands can be run manually:
-- php artisan collection:send-reminders
-- php artisan collection:check-escalations
+## 10. قاعدة البيانات والنسخ الاحتياطي
+المسار الافتراضي على Windows:
 
-The first phase sends messages to employees only. It does not send WhatsApp messages to customers.
+    %APPDATA%\CollectionManager\database.sqlite
 
-## Collection and receipt rules
+لنسخ احتياطي سليم:
+1. أوقف التطبيق.
+2. أوقف عملية المجدول.
+3. انسخ database.sqlite إلى قرص أو مساحة تخزين آمنة.
+4. سمِّ النسخة بتاريخ ووقت النسخ.
+5. احتفظ بعدة نسخ دورية واختبر استعادة نسخة على جهاز تجريبي.
 
-- A follow-up outcome is separate from a promise status.
-- "No answer" does not count as a failed promise; it pauses the old promise reminder until a later contact resumes it or a new promise is entered.
-- A receipt remains pending until a supervisor or manager approves it.
-- Only an approved receipt changes the collection case paid balance.
-- Approved receipt amounts are applied to pending/partial promises in date order.
-- Partial payment leaves the unpaid balance visible.
-- Historical follow-ups and promises are retained.
+لا ترفع نسخة قاعدة بيانات تحتوي على بيانات حقيقية إلى GitHub.
 
-## Build and compatibility
+## 11. تحديث ملفات البرنامج
+قبل تحديث المصدر:
+1. أوقف التطبيق والمجدول.
+2. انسخ قاعدة البيانات احتياطياً.
+3. افتح مجلد المشروع وشغّل:
 
-The Linux CI workflow validates Composer dependencies, builds frontend assets, and runs PHPUnit. The Windows packaging workflow is manually triggered from GitHub Actions and attempts a Windows x64 NativePHP build.
+    git pull
+    composer install --no-interaction --prefer-dist
+    npm install
+    npm run build
+    php artisan migrate --force
 
-NativePHP's package metadata currently resolves with Laravel 13, but official NativePHP v2 support policy has not guaranteed Laravel 13. Runtime startup, Windows installer creation, and upgrade/data-persistence behavior must be verified on the actual Windows packaging workflow before declaring the desktop release production-ready.
+ثم أعد تشغيل التطبيق والمجدول. لا تستخدم migrate:fresh على قاعدة بيانات حقيقية لأنه يحذف الجداول والبيانات.
 
-## Security and deployment checklist
-
-- Use a unique, strong manager password.
-- Keep WhatsApp tokens outside the repository and restrict access to them.
-- Add a backup schedule for the SQLite file.
-- Verify the Windows installer on a clean Windows 11 machine.
-- Verify that updates preserve the AppData SQLite file.
-- Test employee role permissions and receipt approval before using real financial data.
-- Confirm WhatsApp message delivery with the organization's approved Meta Cloud API account.
+## 12. حدود النسخة الحالية قبل الاستخدام المالي
+- لم يُعتمد بعد اختبار قبول كامل على جهاز Windows 11 حقيقي ببيانات تجريبية من البداية إلى النهاية.
+- لم تُضبط بيانات WhatsApp الخاصة بالمؤسسة؛ يلزم حساب Meta وقالب معتمد ورقم موظف صالح.
+- استيراد Excel لم يُنفّذ بعد لعدم وجود نموذج ملف معتمد؛ لا تستورد ملفاً عشوائياً قبل تحديد أعمدته وقواعد مطابقة الزبائن والديون.
+- التوافق الرسمي بين Laravel 13 وNativePHP Desktop يحتاج تحققاً عملياً؛ وثائق NativePHP تحدد Laravel 11 أو أحدث، لكن ذلك لا يثبت وحده اعتماد Laravel 13. اختبر تشغيل النافذة على الجهاز المستهدف قبل إدخال سجلات مالية حقيقية.

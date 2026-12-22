@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\CollectionPromise;
 use App\Models\CollectionCase;
+use App\Models\CollectionFollowup;
 use App\Models\CollectionEscalation;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Support\Facades\Schedule;
@@ -58,6 +59,26 @@ Artisan::command('collection:send-reminders', function (WhatsAppCloudService $wh
             '. المتبقي على الملف '.number_format($case->remaining_amount).' د.ع.';
         foreach ($recipients as $user) {
             if ($whatsapp->sendToEmployee($user, 'promise-'.$promise->id.'-'.today()->toDateString(), $message)) $count++;
+        }
+    }
+
+    $followups = CollectionFollowup::with(['collectionCase.customer', 'collectionCase.assignee'])
+        ->whereNotNull('next_followup_at')
+        ->where('next_followup_at', '<=', now())
+        ->whereIn('id', function ($query): void {
+            $query->selectRaw('MAX(id)')->from('collection_followups')->groupBy('collection_case_id');
+        })
+        ->whereHas('collectionCase', fn ($q) => $q->where('status', 'open'))
+        ->get();
+    foreach ($followups as $followup) {
+        $case = $followup->collectionCase;
+        $recipients = collect([$case->assignee, $case->supervisor_id ? User::find($case->supervisor_id) : null])
+            ->merge(User::where('role', 'manager')->where('is_active', true)->get())
+            ->filter(fn ($user) => $user && $user->is_active)->unique('id');
+        $message = 'تذكير بمتابعة مستحقة للزبون '.$case->customer->name.'، ملف '.$case->reference.
+            '. موعد المتابعة المحدد: '.$followup->next_followup_at->format('Y-m-d H:i').'.';
+        foreach ($recipients as $user) {
+            if ($whatsapp->sendToEmployee($user, 'followup-'.$followup->id.'-'.today()->toDateString(), $message)) $count++;
         }
     }
 

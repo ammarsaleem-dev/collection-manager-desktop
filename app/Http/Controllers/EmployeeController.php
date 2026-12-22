@@ -22,7 +22,7 @@ class EmployeeController extends Controller
     {
         $this->authorizeManager($request);
         return Inertia::render('Employees/Index', [
-            'employees' => User::with('department')->orderBy('name')->get(['id','name','username','role','phone','department_id','is_active']),
+            'employees' => User::with('department')->orderBy('name')->get(['id','name','username','role','phone','department_id','supervisor_id','is_active']),
             'departments' => Department::where('is_active', true)->orderBy('name')->get(['id','name']),
         ]);
     }

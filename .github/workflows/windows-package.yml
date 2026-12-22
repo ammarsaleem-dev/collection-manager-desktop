@@ -1,0 +1,53 @@
+name: Windows desktop package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, sqlite3, pdo_sqlite, zip, intl
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Install NativePHP desktop runtime
+        run: php artisan native:install --no-interaction
+
+      - name: Build Windows x64 application
+        run: php artisan native:build win x64 --no-interaction
+
+      - name: Upload desktop build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: collection-manager-windows-x64
+          path: |
+            dist/**
+            nativephp/build/**
+          if-no-files-found: error
+          retention-days: 14

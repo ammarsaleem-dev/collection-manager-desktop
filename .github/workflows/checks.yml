@@ -1,0 +1,25 @@
+name: Project checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-check:
+    name: Repository structure and whitespace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required project documentation
+        run: |
+          test -s README.md
+          test -s PROJECT_CONTEXT.md
+          test -s .gitignore
+      - name: Check patch whitespace
+        run: git diff --check

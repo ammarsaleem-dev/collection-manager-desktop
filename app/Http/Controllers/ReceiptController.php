@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectionCase;
 use App\Models\Receipt;
+use App\Services\CollectionAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,8 +12,9 @@ use Illuminate\Validation\ValidationException;
 
 class ReceiptController extends Controller
 {
-    public function store(Request $request, CollectionCase $case): RedirectResponse
+    public function store(Request $request, CollectionCase $case, CollectionAccess $access): RedirectResponse
     {
+        abort_unless($access->allows($request->user(), $case), 403);
         $data = $request->validate([
             'receipt_number' => ['required', 'string', 'max:60', 'unique:receipts,receipt_number'],
             'amount' => ['required', 'integer', 'min:1'],
@@ -36,7 +38,7 @@ class ReceiptController extends Controller
         return back()->with('success', 'تم تسجيل سند القبض بانتظار الاعتماد.');
     }
 
-    public function approve(Request $request, Receipt $receipt): RedirectResponse
+    public function approve(Request $request, Receipt $receipt, CollectionAccess $access): RedirectResponse
     {
         abort_unless(in_array($request->user()->role, ['manager', 'supervisor'], true), 403);
         DB::transaction(function () use ($request, $receipt): void {
@@ -46,7 +48,8 @@ class ReceiptController extends Controller
             }
             $receipt->load('allocations.collectionCase');
             foreach ($receipt->allocations as $allocation) {
-                $case = CollectionCase::whereKey($allocation->collection_case_id)->lockForUpdate()->firstOrFail();
+                $case = CollectionCase::with('assignee')->whereKey($allocation->collection_case_id)->lockForUpdate()->firstOrFail();
+                abort_unless($access->allows($request->user(), $case), 403);
                 if ($allocation->amount > $case->remaining_amount) {
                     throw ValidationException::withMessages(['receipt' => 'تغير الرصيد المتبقي؛ تعذر اعتماد السند.']);
                 }
@@ -71,9 +74,11 @@ class ReceiptController extends Controller
         return back()->with('success', 'تم اعتماد سند القبض وتحديث رصيد التحصيل.');
     }
 
-    public function reject(Request $request, Receipt $receipt): RedirectResponse
+    public function reject(Request $request, Receipt $receipt, CollectionAccess $access): RedirectResponse
     {
         abort_unless(in_array($request->user()->role, ['manager', 'supervisor'], true), 403);
+        $receipt->load('allocations.collectionCase.assignee');
+        foreach ($receipt->allocations as $allocation) abort_unless($access->allows($request->user(), $allocation->collectionCase), 403);
         if ($receipt->status !== 'pending') {
             throw ValidationException::withMessages(['receipt' => 'لا يمكن رفض سند تمت معالجته.']);
         }

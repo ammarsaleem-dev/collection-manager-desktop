@@ -44,6 +44,7 @@ Artisan::command('collection:send-reminders', function (WhatsAppCloudService $wh
     $count = 0;
     $promises = CollectionPromise::with('collectionCase.customer')
         ->whereIn('status', ['pending', 'partial'])
+        ->where('reminders_paused', false)
         ->whereDate('promised_at', '<=', today())
         ->get();
 
@@ -94,7 +95,7 @@ Artisan::command('collection:check-escalations', function (WhatsAppCloudService 
     foreach ($cases as $case) {
         $baseDate = $case->due_at ?? $case->opened_at;
         $daysLate = $baseDate ? (int) $baseDate->startOfDay()->diffInDays(today(), false) : 0;
-        $missed = $case->promises()->where('status', 'pending')->whereDate('promised_at', '<', today())->count();
+        $missed = $case->promises()->whereIn('status', ['pending', 'partial'])->where('reminders_paused', false)->whereDate('promised_at', '<', today())->count();
         $level = null;
         if ($daysLate > 90) $level = 'critical';
         elseif ($daysLate > 60 || $missed >= 3) $level = 'manager';

@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Models\CollectionPromise;
+use App\Models\CollectionCase;
+use App\Models\CollectionEscalation;
 use App\Services\WhatsAppCloudService;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Artisan;
@@ -63,3 +65,38 @@ Artisan::command('collection:send-reminders', function (WhatsAppCloudService $wh
 })->purpose('Send daily WhatsApp reminders to collection employees');
 
 Schedule::command('collection:send-reminders')->dailyAt('09:00')->timezone('Asia/Baghdad');
+
+
+Artisan::command('collection:check-escalations', function (WhatsAppCloudService $whatsapp) {
+    $created = 0;
+    $cases = CollectionCase::with(['customer', 'assignee'])->where('status', 'open')->get();
+    foreach ($cases as $case) {
+        $baseDate = $case->due_at ?? $case->opened_at;
+        $daysLate = $baseDate ? (int) $baseDate->startOfDay()->diffInDays(today(), false) : 0;
+        $missed = $case->promises()->where('status', 'pending')->whereDate('promised_at', '<', today())->count();
+        $level = null;
+        if ($daysLate > 90) $level = 'critical';
+        elseif ($daysLate > 60 || $missed >= 3) $level = 'manager';
+        elseif ($daysLate >= 15 || $missed >= 2) $level = 'supervisor';
+        if (! $level) continue;
+
+        $reason = 'تأخر '.$daysLate.' يوماً، ووعود متأخرة غير منفذة: '.$missed;
+        $escalation = CollectionEscalation::firstOrCreate(
+            ['collection_case_id' => $case->id, 'level' => $level],
+            ['reason' => $reason, 'triggered_at' => now()]
+        );
+        if (! $escalation->wasRecentlyCreated) continue;
+        $recipients = $level === 'supervisor'
+            ? collect([$case->assignee?->supervisor_id ? User::find($case->assignee->supervisor_id) : null])
+            : User::where('role', 'manager')->where('is_active', true)->get();
+        $message = 'تصعيد تحصيل ('.$level.'): '.$case->customer->name.'، ملف '.$case->reference.
+            '. '.$reason.'. المتبقي '.number_format($case->remaining_amount).' د.ع.';
+        foreach ($recipients->filter(fn ($user) => $user && $user->is_active)->unique('id') as $user) {
+            $whatsapp->sendToEmployee($user, 'escalation-'.$escalation->id, $message);
+        }
+        $created++;
+    }
+    $this->info('حالات التصعيد الجديدة: '.$created);
+})->purpose('Evaluate collection escalation rules and notify supervisors/managers');
+
+Schedule::command('collection:check-escalations')->dailyAt('09:05')->timezone('Asia/Baghdad');

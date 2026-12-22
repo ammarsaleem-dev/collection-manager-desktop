@@ -172,4 +172,42 @@ class CollectionWorkflowTest extends TestCase
         $manager = $this->user('audit-manager', 'manager');
         $this->actingAs($manager)->get('/audit-logs')->assertOk();
     }
+
+
+    public function test_manager_can_reassign_an_open_collection_case(): void
+    {
+        $manager = $this->user('assign-manager', 'manager');
+        $oldAssignee = $this->user('old-assignee');
+        $newAssignee = $this->user('new-assignee');
+        $case = $this->collectionCase($oldAssignee);
+
+        $this->actingAs($manager)->patch('/cases/'.$case->id.'/assignment', [
+            'assigned_to' => $newAssignee->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('collection_cases', [
+            'id' => $case->id,
+            'assigned_to' => $newAssignee->id,
+        ]);
+    }
+
+    public function test_supervisor_can_reassign_only_within_their_team(): void
+    {
+        $supervisor = $this->user('reassign-supervisor', 'supervisor');
+        $teamRepresentative = $this->user('reassign-team-rep');
+        $teamRepresentative->update(['supervisor_id' => $supervisor->id]);
+        $outsideSupervisor = $this->user('reassign-outside-supervisor', 'supervisor');
+        $outsideRepresentative = $this->user('reassign-outside-rep');
+        $outsideRepresentative->update(['supervisor_id' => $outsideSupervisor->id]);
+        $case = $this->collectionCase($teamRepresentative);
+
+        $this->actingAs($supervisor)->patch('/cases/'.$case->id.'/assignment', [
+            'assigned_to' => $outsideRepresentative->id,
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('collection_cases', [
+            'id' => $case->id,
+            'assigned_to' => $teamRepresentative->id,
+        ]);
+    }
 }
